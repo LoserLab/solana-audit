@@ -38,4 +38,5 @@ export interface ScanResult {
   summary: Record<Severity, number>;
   totalDeps: number;
   directDeps: number;
+  exitCode: number;
 }

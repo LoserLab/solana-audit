@@ -4,6 +4,13 @@ import { satisfies } from "semver";
 import { allRules } from "./registry";
 import type { Issue, ScanResult, Severity } from "./registry/types";
 
+const SEVERITY_ORDER: Record<Severity, number> = {
+  critical: 0,
+  high: 1,
+  moderate: 2,
+  info: 3,
+};
+
 interface PackageJson {
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
@@ -122,19 +129,14 @@ export function scan(targetDir: string): ScanResult {
     }
   }
 
-  // Sort by severity: critical > high > moderate > info
-  const severityOrder: Record<Severity, number> = {
-    critical: 0,
-    high: 1,
-    moderate: 2,
-    info: 3,
-  };
-  issues.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity]);
+  issues.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
 
   const summary: Record<Severity, number> = { critical: 0, high: 0, moderate: 0, info: 0 };
   for (const issue of issues) {
     summary[issue.severity]++;
   }
+
+  const exitCode = summary.critical > 0 ? 2 : (summary.high > 0 || summary.moderate > 0) ? 1 : 0;
 
   return {
     version: "0.1.0",
@@ -142,6 +144,7 @@ export function scan(targetDir: string): ScanResult {
     summary,
     totalDeps: allDeps.length,
     directDeps: Object.keys(directDeps).length + Object.keys(devDeps).length,
+    exitCode,
   };
 }
 
